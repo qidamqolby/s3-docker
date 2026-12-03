@@ -1,31 +1,51 @@
-# Local MinIO — Quick start
+# Local S3 Storage (RustFS) — Quick Start
 
-1. Copy the example env and set credentials:
+Setup lokal S3-compatible object storage menggunakan **RustFS** (`rustfs/rustfs:1.0.7`) dan Docker Compose.
+
+## 1. Siapkan `.env`
 
 ```bash
 cp .env.example .env
-# edit .env and set MINIO_ROOT_USER and MINIO_ROOT_PASSWORD
+# sesuaikan RUSTFS_ACCESS_KEY dan RUSTFS_SECRET_KEY bila perlu
 ```
 
-2. Start MinIO:
+## 2. Pastikan Network Eksternal Tersedia
+
+Jika `docker_network` belum pernah dibuat di Docker lokal:
 
 ```bash
-cd container/docker-minio
+docker network create docker_network
+```
+
+## 3. Jalankan RustFS
+
+```bash
 docker compose up -d
 ```
 
-3. Access:
+## 4. Akses Layanan
 
-- Console: http://localhost:9001
-- S3 endpoint: http://localhost:9000
+- **Web Console:** http://localhost:9001
+- **S3 API Endpoint (Host):** http://localhost:9000
+  - Mendukung *path-style* (`http://localhost:9000/<bucket>/<key>`) maupun *virtual-hosted-style* (`http://<bucket>.localhost:9000/<key>`).
+- **S3 API Endpoint (Antar Container di `docker_network`):** `http://rustfs:9000` atau `http://s3:9000`
+- **Healthcheck Readiness:** http://localhost:9000/health/ready
 
-4. Quick verify (optional):
+## 5. Verifikasi Cepat (Opsional)
+
+### Menggunakan CLI `rc` bawaan di dalam container (tanpa install tool tambahan)
 
 ```bash
-# replace placeholders with values from your .env
-aws configure set aws_access_key_id <MINIO_ROOT_USER> --profile minio
-aws configure set aws_secret_access_key <MINIO_ROOT_PASSWORD> --profile minio
-aws --endpoint-url http://localhost:9000 --profile minio s3 ls
+# ganti kredensial sesuai isi .env
+docker exec -e RC_HOST_local="http://<RUSTFS_ACCESS_KEY>:<RUSTFS_SECRET_KEY>@127.0.0.1:9000" rustfs rc bucket list local
 ```
 
-That's it — MinIO should now be running locally.
+### Menggunakan AWS CLI
+
+```bash
+# ganti kredensial sesuai isi .env
+aws configure set aws_access_key_id <RUSTFS_ACCESS_KEY> --profile rustfs
+aws configure set aws_secret_access_key <RUSTFS_SECRET_KEY> --profile rustfs
+aws configure set region us-east-1 --profile rustfs
+aws --endpoint-url http://localhost:9000 --profile rustfs s3 ls
+```
